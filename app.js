@@ -96,8 +96,8 @@ function v10(a,i){if(!a)return null;var x=a[i];return x==null||x<0?null:x/10;}
 function barra(i){return esD()?v10(DOS.rapida,i):(es2()?v10(V2.Bamp,i):v10(S.sec?D.B2:D.B,i));}
 function arrBarra(){return esD()?DOS.rapida:(es2()?V2.Bamp:(S.sec?D.B2:D.B));}
 function zonaDe(b){return b==null?"medio":(b<=25?"compra":(b>=75?"venta":"medio"));}
-var ZT={compra:"ZONA DE COMPRA",venta:"ZONA DE VENTA",medio:"ZONA INTERMEDIA"};
-var ZC={compra:"COMPRA",venta:"VENTA",medio:"NEUTRAL"};
+var ZT={compra:"ZONA DE BAJOS",venta:"ZONA DE ALTOS",medio:"ZONA INTERMEDIA"};
+var ZC={compra:"ZONA DE BAJOS",venta:"ZONA DE ALTOS",medio:"NEUTRAL"};
 var INDX={}; D.ind.forEach(function(m){INDX[m.id]=m;});
 
 // ---------- valores en bruto (solo versión local) ----------
@@ -133,21 +133,22 @@ function ponAviso(id,h){if(AVISO_PUESTO[id]===h)return; AVISO_PUESTO[id]=h; $(id
 function avisoRed(){ponAviso("avisoRed",navigator.onLine===false?"<div class='aviso'>Sin conexión: estás viendo los últimos datos guardados.</div>":"");}
 
 // ---------- una fila de indicador (versiones antiguas) ----------
-function zonaChip(z){return z==="venta"?"<span class='chip v'>zona de venta</span>":(z==="compra"?"<span class='chip c'>zona de compra</span>":"");}
+function mideTxt(m){return esc((m.mide||"").replace("zona de compra","zona de bajos"));}   // ese texto viene de src/v3.py, que está sellado: se adapta al mostrarlo
+function zonaChip(z){return z==="venta"?"<span class='chip v'>zona de altos</span>":(z==="compra"?"<span class='chip c'>zona de bajos</span>":"");}
 function tDe(id,i){return v10((DOS&&DOS.TC[id])||V2.T[id],i);}
 function indV2(m,i){
   var t=tDe(m.id,i), off=t==null||(m.unilado&&Math.abs(t-50)<0.01), z=(t==null||off)?"":(t>=75?"venta":(t<=25?"compra":""));
   var h="<div class='ind'><div class='nom'>"+esc(m.nombre)+" <span class='num'>("+esc(m.id)+")</span> "+zonaChip(z)+(t==null?"<span class='chip warn'>sin dato este día</span>":(off?"<span class='chip'>apagado</span>":""))+(m.peso?"<span class='chip'>peso "+m.peso+"</span>":"")+"</div>";
-  h+="<div class='mide'>"+esc(m.mide)+"</div>"+rawHtml(m.id,i);
+  h+="<div class='mide'>"+mideTxt(m)+"</div>"+rawHtml(m.id,i);
   h+="<div class='tg"+(off?" off":"")+"'><div><i style='left:"+(t==null?50:t)+"%'></i></div><span>"+(t==null?"—":(off?"50 · fuera":"Tª "+Math.round(t)))+"</span></div></div>";
   return h;
 }
 function indV1(m,i){
   var c=D.c[m.id]?v10(D.c[m.id],i):null, v=D.v[m.id]?v10(D.v[m.id],i):null;
   var zc=c!=null&&c>=75, zv=v!=null&&v>=75;
-  function fila(k,x,cls,ex){return ex?"<span>"+k+"</span><span class='num'>solo lado "+(k==="Compra"?"venta":"compra")+"</span><span></span>":"<span>"+k+"</span><div class='bar "+cls+"'><b style='width:"+(x==null?0:x)+"%'></b></div><span>"+(x==null?"—":Math.round(x))+"</span>";}
-  var h="<div class='ind'><div class='nom'>"+esc(m.nombre)+" <span class='num'>("+esc(m.id)+")</span> "+(zv?"<span class='chip v'>zona de venta</span>":"")+(zc?"<span class='chip c'>zona de compra</span>":"")+(c==null&&v==null?"<span class='chip warn'>sin dato este día</span>":"")+"</div>";
-  h+="<div class='mide'>"+esc(m.mide||"")+"</div>"+rawHtml(m.id,i)+"<div class='bars'>"+(m.lados==="venta"?fila("Compra",null,"c",1):fila("Compra",c,"c"))+(m.lados==="compra"?fila("Venta",null,"v",1):fila("Venta",v,"v"))+"</div></div>";
+  function fila(k,x,cls,ex){return ex?"<span>"+k+"</span><span class='num'>solo zona de "+(k==="Bajos"?"altos":"bajos")+"</span><span></span>":"<span>"+k+"</span><div class='bar "+cls+"'><b style='width:"+(x==null?0:x)+"%'></b></div><span>"+(x==null?"—":Math.round(x))+"</span>";}
+  var h="<div class='ind'><div class='nom'>"+esc(m.nombre)+" <span class='num'>("+esc(m.id)+")</span> "+(zv?"<span class='chip v'>zona de altos</span>":"")+(zc?"<span class='chip c'>zona de bajos</span>":"")+(c==null&&v==null?"<span class='chip warn'>sin dato este día</span>":"")+"</div>";
+  h+="<div class='mide'>"+mideTxt(m)+"</div>"+rawHtml(m.id,i)+"<div class='bars'>"+(m.lados==="venta"?fila("Bajos",null,"c",1):fila("Bajos",c,"c"))+(m.lados==="compra"?fila("Altos",null,"v",1):fila("Altos",v,"v"))+"</div></div>";
   return h;
 }
 
@@ -164,28 +165,28 @@ function veredicto(i,pal,ape,det,z){
 function principalDos(i){
   function num(b,h){if(b==null)return "—";if(h!=null&&(Math.abs(h/100-25)<0.5||Math.abs(h/100-75)<0.5))return f1(h/100,2);return f1(b,1);}
   function termo(nom,sub,b,h){var z=zonaDe(b),fz=z==="compra"?"fc":(z==="venta"?"fv":"fm"),p=b==null?0:Math.max(0,Math.min(100,b));
-    return "<div class='termo'><h2>"+esc(nom)+"</h2><p class='num'>"+esc(sub)+"</p><div class='termo-c'><div class='tubo' role='img' aria-label='"+esc(nom)+": "+(b==null?"sin dato":f1(b,1)+" de 100, zona "+ZC[z].toLowerCase())+"'><div class='vidrio'><div class='merc "+fz+"' style='height:"+p+"%'></div></div><div class='bulbo "+fz+"'></div></div>"+
-      "<div class='escala' aria-hidden='true'><span class='e100'>100</span><span class='e75'>75 · venta</span><span class='e25'>25 · compra</span><div class='lectura'><span class='big'>"+num(b,h)+"</span><span class='pill z-"+z+"'>"+ZC[z]+"</span></div></div></div></div>";}
+    return "<div class='termo'><h2>"+esc(nom)+"</h2><p class='num'>"+esc(sub)+"</p><div class='termo-c'><div class='tubo' role='img' aria-label='"+esc(nom)+": "+(b==null?"sin dato":f1(b,1)+" de 100, "+(z==="medio"?"zona ":"")+ZC[z].toLowerCase())+"'><div class='vidrio'><div class='merc "+fz+"' style='height:"+p+"%'></div></div><div class='bulbo "+fz+"'></div></div>"+
+      "<div class='escala' aria-hidden='true'><span class='e100'>100</span><span class='e75'>75 · altos</span><span class='e25'>25 · bajos</span><div class='lectura'><span class='big'>"+num(b,h)+"</span><span class='pill z-"+z+"'>"+ZC[z].replace("ZONA DE ","")+"</span></div></div></div></div>";}
   function rep(nom,ms){var r={c:0,m:0,v:0,x:0}; ms.forEach(function(m){var t=tt(m.id); if(t==null)r.x++; else if(t<=25)r.c++; else if(t>=75)r.v++; else r.m++;});
-    var s=function(k,cl){return r[k]?"<span class='"+cl+"' style='flex:"+r[k]+"'></span>":"";}, txt=r.c+" compra · "+r.m+" neutral · "+r.v+" venta"+(r.x?" · "+r.x+" sin dato":"");
+    var s=function(k,cl){return r[k]?"<span class='"+cl+"' style='flex:"+r[k]+"'></span>":"";}, txt=r.c+" en bajos · "+r.m+" neutral · "+r.v+" en altos"+(r.x?" · "+r.x+" sin dato":"");
     return "<div class='rep'><div class='rep-h'><b>"+esc(nom)+" · "+ms.length+"</b><span class='num'>"+txt+"</span></div><div class='rep-b' role='img' aria-label='"+esc(nom)+": "+txt+"'>"+s("c","fc")+s("m","fm")+s("v","fv")+s("x","fx")+"</div></div>";}
   function tr(x){if(x==null)return "—";x=x/10;return (x>=1?"▲ +":(x<=-1?"▼ ":"▬ "))+Math.round(x);}
   var v3=esV3(), en=i===ULT&&!!EC&&v3, ECT={}; if(en) EC.ind.forEach(function(x){ECT[x.id]=x.T;});
   var tt=function(id){return en&&(id in ECT)?ECT[id]:tDe(id,i);};
   var c=en?EC.conf:DOS.conf[i], ra=en?EC.rapida:v10(DOS.rapida,i), la=en?EC.lenta:v10(DOS.lenta,i), bj=en?EC.bajista:(DOS.bajista?DOS.bajista[i]:null);
   var t7=en?Math.round((EC.rapida-v10(DOS.rapida,ULT-6))*10):DOS.t7[i], t30=en?Math.round((EC.rapida-v10(DOS.rapida,ULT-29))*10):DOS.t30[i];
-  var E={1:["Venta","confirmada","Las dos barras están en zona de venta.","venta"],"-1":["Compra","confirmada","Las dos barras están en zona de compra.","compra"],2:["Venta","sin confirmar","Solo una barra está en zona de venta.","venta"],"-2":["Compra","sin confirmar","Solo una barra está en zona de compra.","compra"]};
-  var e=E[c]||["Neutral","sin señal","Ninguna barra está en zona de compra ni de venta.","medio"];
+  var E={1:["Zona de altos","confirmada","Las dos barras están en zona de altos.","venta"],"-1":["Zona de bajos","confirmada","Las dos barras están en zona de bajos.","compra"],2:["Zona de altos","sin confirmar","Solo una barra está en zona de altos.","venta"],"-2":["Zona de bajos","sin confirmar","Solo una barra está en zona de bajos.","compra"]};
+  var e=E[c]||["Neutral","sin señal","Ninguna barra está en zona de bajos ni de altos.","medio"];
   var h=veredicto(i,e[0],e[1],e[2]+(en?" Cierre de ayer: lenta "+f1(v10(DOS.lenta,i),1)+" · rápida "+f1(v10(DOS.rapida,i),1)+".":""),e[3]);
   h+="<div class='card termos'>"+termo("Lenta",v3?"Techos y suelos de ciclo":"Media de 3 días",la,en?EC.lenta100:(DOS.lenta100?DOS.lenta100[i]:null))+termo("Rápida",v3?"Retrocesos en la tendencia":"Sin suavizar",ra,en?EC.rapida100:(DOS.rapida100?DOS.rapida100[i]:null))+"</div>";
   var ICO="<svg width='20' height='20' viewBox='0 0 20 20' aria-hidden='true'><path d='M4 10a6 6 0 1 0 2-4.5M4 3v3.5h3.5'/></svg>";
-  if(v3&&ra!=null&&ra<=25&&bj===1) h+="<div class='nota-w' role='note'>"+ICO+"<div><b>Rebote.</b> Compra de la rápida contra la tendencia bajista (necesita ≤ 10).</div></div>";
-  if(v3&&ra!=null&&ra>=75&&bj===0) h+="<div class='nota-w' role='note'>"+ICO+"<div><b>Recogida.</b> Venta de la rápida contra la tendencia alcista (necesita ≥ 90).</div></div>";
+  if(v3&&ra!=null&&ra<=25&&bj===1) h+="<div class='nota-w' role='note'>"+ICO+"<div><b>Rebote.</b> La rápida marca zona de bajos contra la tendencia bajista (necesita ≤ 10).</div></div>";
+  if(v3&&ra!=null&&ra>=75&&bj===0) h+="<div class='nota-w' role='note'>"+ICO+"<div><b>Recogida.</b> La rápida marca zona de altos contra la tendencia alcista (necesita ≥ 90).</div></div>";
   h+="<div class='ctx'>"+(v3?"<div><div class='num' style='font-size:12px'>Mercado</div><div class='v'>"+(bj===1?"Bajista":(bj===0?"Alcista":"—"))+"</div><div class='d'>"+(bj===1?"Precio bajo":"Precio frente a")+" su media de 200 días</div></div>":"")+
      "<div><div class='num' style='font-size:12px'>Tendencia de la rápida</div><div class='v'>"+tr(t7)+" <small>7 d</small></div><div class='v' style='margin:0'>"+tr(t30)+" <small>30 d</small></div></div></div>";
   h+="<div class='card'><div class='rep-t'><h2>Qué dicen los indicadores</h2><button class='link' data-pan='ind'>Ver todos ›</button></div>"+
      (v3?rep("Lenta",deBarra(/^Lenta/))+rep("Rápida",deBarra(/^Rápida/)):rep("Indicadores",DOS.ind.filter(function(m){return !m.info;})))+
-     "<div class='leyenda' aria-hidden='true'><span><i class='fc'></i>compra</span><span><i class='fm'></i>neutral</span><span><i class='fv'></i>venta</span><span><i class='fx'></i>sin dato</span></div></div>";
+     "<div class='leyenda' aria-hidden='true'><span><i class='fc'></i>zona de bajos</span><span><i class='fm'></i>neutral</span><span><i class='fv'></i>zona de altos</span><span><i class='fx'></i>sin dato</span></div></div>";
   return h;
 }
 function principal(){
@@ -202,17 +203,17 @@ function principal(){
     h+="<p class='num' style='margin:8px 0 0'>Sin amplificar (círculo): <b>"+f1(sinAmp)+"</b> · Atención en Google: <b>"+(a==null?"sin dato":Math.round(a))+"</b>"+(fa==null?"":" → factor ×"+f1(fa,2))+"</p>";
     Xv=V2.cont.Xv[i];Nv=V2.cont.Nv[i];Xc=V2.cont.Xc[i];Nc=V2.cont.Nc[i];
   } else {Xv=D.cont.Xv[i];Nv=D.cont.Nv[i];Xc=D.cont.Xc[i];Nc=D.cont.Nc[i];}
-  h+="<div class='contador'><div class='c-v'><b>"+Xv+" de "+Nv+"</b> indicadores en zona de venta</div><div class='c-c'><b>"+Xc+" de "+Nc+"</b> indicadores en zona de compra</div></div>";
+  h+="<div class='contador'><div class='c-v'><b>"+Xv+" de "+Nv+"</b> indicadores en zona de altos</div><div class='c-c'><b>"+Xc+" de "+Nc+"</b> indicadores en zona de bajos</div></div>";
   var fams=es2()?V2.familias:D.familias;
-  h+="<details style='margin-top:8px'><summary class='num'>▸ Por familia</summary><div class='tw'><table><tr><th>Familia</th>"+(es2()?"<th>Peso</th><th>Temp.</th>":"")+"<th>Venta</th><th>Compra</th></tr>"+
+  h+="<details style='margin-top:8px'><summary class='num'>▸ Por familia</summary><div class='tw'><table><tr><th>Familia</th>"+(es2()?"<th>Peso</th><th>Temp.</th>":"")+"<th>Altos</th><th>Bajos</th></tr>"+
      fams.map(function(f){
        if(es2()){var c=V2.contf[f],t=v10(V2.F[f],i);return "<tr><td>"+esc(f)+"</td><td>"+f1(V2.pesos[f],1)+"</td><td>"+(t==null?"—":Math.round(t))+"</td><td>"+c.Xv[i]+" de "+c.N[i]+"</td><td>"+c.Xc[i]+" de "+c.N[i]+"</td></tr>";}
        var c1=D.contf[f];return "<tr><td>"+esc(f)+"</td><td>"+c1.Xv[i]+" de "+c1.Nv[i]+"</td><td>"+c1.Xc[i]+" de "+c1.Nc[i]+"</td></tr>";}).join("")+"</table></div></details>";
   if(!es2()){
     var em=D.familias.map(function(f){var x=D.empuje[f][i];return {f:f,e:x==null?0:x/100};}).sort(function(a,b){return Math.abs(b.e)-Math.abs(a.e);}).slice(0,3);
-    h+="<h3>Las 3 familias que más empujan</h3><ul class='empuje'>"+em.map(function(x){return "<li>"+esc(x.f)+": <b class='"+(x.e>0.05?"neg":x.e<-0.05?"pos":"")+"'>"+(x.e>0.05?"empuja hacia venta":x.e<-0.05?"empuja hacia compra":"casi neutra")+"</b> <span class='num'>("+(x.e>0?"+":"")+f1(x.e,1)+" puntos)</span></li>";}).join("")+"</ul>";
+    h+="<h3>Las 3 familias que más empujan</h3><ul class='empuje'>"+em.map(function(x){return "<li>"+esc(x.f)+": <b class='"+(x.e>0.05?"neg":x.e<-0.05?"pos":"")+"'>"+(x.e>0.05?"empuja hacia altos":x.e<-0.05?"empuja hacia bajos":"casi neutra")+"</b> <span class='num'>("+(x.e>0?"+":"")+f1(x.e,1)+" puntos)</span></li>";}).join("")+"</ul>";
   }
-  $("principal").innerHTML=veredicto(i,z==="compra"?"Compra":(z==="venta"?"Venta":"Neutral"),z==="medio"?"zona intermedia":"zona",etq+": "+f1(b)+" de 100.",z)+"<div class='card'>"+h+"</div>";
+  $("principal").innerHTML=veredicto(i,z==="compra"?"Zona de bajos":(z==="venta"?"Zona de altos":"Neutral"),z==="medio"?"zona intermedia":"",etq+": "+f1(b)+" de 100.",z)+"<div class='card'>"+h+"</div>";
 }
 
 // ---------- provisional (día en curso; solo en local; nunca se escribe en el registro en papel) ----------
@@ -229,7 +230,7 @@ function provisional(){
   if(P.dia!==new Date().toISOString().slice(0,10)||!tOk||Date.now()-t>6*36e5) av+="<div class='aviso' style='margin:8px 0 0'><b>Caducada:</b> se calculó el "+esc(hora)+". Mientras no se recalcule se ve el último día cerrado"+(PUB?".":"; ejecuta VER_PROVISIONAL.bat o la actualización.")+"</div>";
   if(D.ultimo_dia!==P.ultimo_cerrado) av+="<div class='aviso' style='margin:8px 0 0'>La barra oficial llega al "+esc(D.ultimo_dia)+" y el día en curso parte del "+esc(P.ultimo_cerrado)+": no son comparables hasta que se actualicen.</div>";
   function bp(nom,b,of){var z=zonaDe(b);return "<div class='b2'><div class='row'><b>"+esc(nom)+"</b><span class='sp'></span><span class='zt z-"+z+"'>"+ZC[z]+" · "+(b==null?"—":f1(b,1))+"</span></div><div class='gauge' role='img' aria-label='"+esc(nom)+" provisional: "+f1(b,1)+" de 100'><i style='left:"+(b==null?50:b)+"%'></i></div>"+(of==null?"":"<div class='num'>Oficial cerrada ("+esc(D.ultimo_dia)+"): "+f1(of,1)+"</div>")+"</div>";}
-  var M={1:"venta confirmada","-1":"compra confirmada",2:"venta sin confirmar","-2":"compra sin confirmar",0:""};
+  var M={1:"zona de altos confirmada","-1":"zona de bajos confirmada",2:"zona de altos sin confirmar","-2":"zona de bajos sin confirmar",0:""};
   var ofR=DOS?v10(DOS.rapida,ULT):null, ofL=DOS?v10(DOS.lenta,ULT):null, c=P.cuenta;
   var ayer=P.ind.filter(function(x){return /^usa el valor de ayer/.test(x.nota);});
   h+="<div class='num' style='font-size:12px'>"+esc(larga(P.dia))+" · calculada el "+esc(hora)+" · "+P.n_hoy+" de "+P.n_total+" indicadores con dato de hoy. Entra en el registro en papel cuando cierre el día.</div>"+av;
@@ -272,10 +273,10 @@ function vistaF(){
   var i=S.i, a=v10(Q.A,i), b=v10(Q.B,i), z=zonaDe(a), pa=v10(Q.pctA,i), pl=v10(Q.pctL,i), de=Q.des[i];
   $("freldiRes").textContent="A "+f1(a,1)+" · B "+f1(b,1)+(de===1?" · no coincide con la lenta":(de===0?" · de acuerdo con la lenta":""));
   var NOM={F:"Fear & Greed",R:"RSI diario",E:"Distancia a la EMA200",L:"Liquidez neta de la Fed",D:"Dólar (DXY) a 90 días",I:"Atención en Google"};
-  var h="<div class='card'><h2>Versión A (percentil)</h2><div class='zona z-"+z+"'>"+ZT[z]+"</div><div class='num'>"+f1(a)+" de 100 · alto = venta, como la barra del termómetro</div>"+
+  var h="<div class='card'><h2>Versión A (percentil)</h2><div class='zona z-"+z+"'>"+ZT[z]+"</div><div class='num'>"+f1(a)+" de 100 · 75 o más = zona de altos, como la barra del termómetro</div>"+
     "<div class='gauge' role='img' aria-label='FRELDI A: "+f1(a)+" de 100'><i style='left:"+(a==null?50:a)+"%'></i></div><div class='gticks'><span>0</span><span>25</span><span>75</span><span>100</span></div></div>";
-  h+="<div class='card'><h2>Versión B (tramos fijos)</h2><div class='zona'>"+(b==null?"—":Math.round(b))+" <span class='num'>de 100</span></div><div class='num'>Alto = oportunidad de compra, como la puntuación de TradingVital. Tramos supuestos: no es su fórmula, que no es pública.</div></div>";
-  h+="<div class='card'><h2>Historial: cuánto ha dado compra y venta</h2><canvas id='graficoF' height='300' role='img' aria-label='Gráfico histórico de FRELDI B de 0 a 100, con las zonas de compra (75 o más) y de venta (25 o menos)'></canvas><p class='pie' id='notaF' style='margin:8px 0 0'></p><div class='tw' id='tablaF' style='margin-top:10px'></div><p class='pie' style='margin:6px 0 0'>Días de cada año con FRELDI B ≥ 75 (compra) o ≤ 25 (venta), y su porcentaje.</p></div>";
+  h+="<div class='card'><h2>Versión B (tramos fijos)</h2><div class='zona'>"+(b==null?"—":Math.round(b))+" <span class='num'>de 100</span></div><div class='num'>Va al revés que las barras: 75 o más = zona de bajos, como la puntuación de TradingVital. Tramos supuestos: no es su fórmula, que no es pública.</div></div>";
+  h+="<div class='card'><h2>Historial: días en zona de bajos y de altos</h2><canvas id='graficoF' height='300' role='img' aria-label='Gráfico histórico de FRELDI B de 0 a 100, con las zonas de bajos (75 o más) y de altos (25 o menos)'></canvas><p class='pie' id='notaF' style='margin:8px 0 0'></p><div class='tw' id='tablaF' style='margin-top:10px'></div><p class='pie' style='margin:6px 0 0'>Días de cada año con FRELDI B ≥ 75 (zona de bajos) o ≤ 25 (zona de altos), y su porcentaje.</p></div>";
   h+="<div class='card'><h2>Las seis letras</h2><div class='tw'><table class='letras'><tr><th scope='col'>Letra</th><th scope='col'>A: percentil</th><th scope='col'>B: puntos (0-10)</th></tr>"+
     ["F","R","E","L","D","I"].map(function(k){var x=v10(Q.letrasA[k],i),y=v10(Q.puntosB[k],i);return "<tr><td>"+k+" · "+NOM[k]+"</td><td>"+(x==null?"—":Math.round(x))+"</td><td>"+(y==null?"—":f1(y,1))+"</td></tr>";}).join("")+"</table></div></div>";
   h+="<div class='card'><h2>Frente a la barra lenta</h2><p class='num'>Las dos en su propio percentil de 4 años, para compararlas en la misma escala.</p><p>FRELDI: <b>"+(pa==null?"—":Math.round(pa))+"</b> · Lenta: <b>"+(pl==null?"—":Math.round(pl))+"</b> "+
@@ -316,11 +317,11 @@ function graficoF(){
   for(var k=a;k<=b;k++){var v=Q.B[k]; if(v<0)continue; v/=10; if(v>=75||v<=25){c.fillStyle=v>=75?cc:cv_;c.fillRect(X(k)-.7,YB(v)-1,1.6,2.6);}}
   var xs=X(S.i); c.strokeStyle=css("--acento");c.lineWidth=1.5;c.beginPath();c.moveTo(xs,T);c.lineTo(xs,yb+hb);c.stroke();
   var bv=v10(Q.B,S.i); if(bv!=null){c.fillStyle=css("--acento");c.beginPath();c.arc(xs,YB(bv),4,0,6.3);c.fill();}
-  $("notaF").textContent=(PUB?"":"Arriba, precio de BTC (log). ")+"Abajo, FRELDI B de 0 a 100 (alto = compra) con las bandas ≥ 75 (compra, verde) y ≤ 25 (venta, rojo)"+(esV3()?"; la línea azul discontinua es la lenta v3 invertida, para compararlas.":".")+" Toca o arrastra para cambiar de día.";
+  $("notaF").textContent=(PUB?"":"Arriba, precio de BTC (log). ")+"Abajo, FRELDI B de 0 a 100 (va al revés que las barras) con las bandas ≥ 75 (zona de bajos, verde) y ≤ 25 (zona de altos, rojo)"+(esV3()?"; la línea azul discontinua es la lenta v3 invertida, para compararlas.":".")+" Toca o arrastra para cambiar de día.";
 }
 function vistaFtabla(){
   var el=$("tablaF"); if(!el||!HIST)return; var a=diasPorAno(), ys=Object.keys(a).sort(), pc=function(x,n){return n?Math.round(100*x/n)+" %":"—";}, v3=esV3();
-  el.innerHTML="<table><tr><th>Año</th><th>FRELDI compra</th><th>FRELDI venta</th>"+(v3?"<th>Lenta v3 compra</th><th>Lenta v3 venta</th>":"")+"</tr>"+
+  el.innerHTML="<table><tr><th>Año</th><th>FRELDI bajos</th><th>FRELDI altos</th>"+(v3?"<th>Lenta v3 bajos</th><th>Lenta v3 altos</th>":"")+"</tr>"+
     ys.map(function(y){var o=a[y];return "<tr><td>"+y+(y===iso(ULT).slice(0,4)?" <span class='num'>(en curso)</span>":"")+"</td><td>"+o.fc+" <span class='num'>"+pc(o.fc,o.n)+"</span></td><td>"+o.fv+" <span class='num'>"+pc(o.fv,o.n)+"</span></td>"+(v3?"<td>"+o.lc+" <span class='num'>"+pc(o.lc,o.nl)+"</span></td><td>"+o.lv+" <span class='num'>"+pc(o.lv,o.nl)+"</span></td>":"")+"</tr>";}).join("")+"</table>";
 }
 (function(){var drag=false,cv=$("graficoF"); if(!cv)return;
@@ -336,7 +337,7 @@ function franco(){
   $("francoRes").innerHTML=on.length?"<span class='chip warn'>"+on.length+" de "+Q.lista.length+"</span>":"<span class='chip'>ninguno</span>";
   var orden=on.concat(Q.lista.filter(function(m){return est(m)!==1;}));
   el.innerHTML="<p class='mide' style='margin:0 0 4px'>Señales que se encienden pocas veces, cerca de un posible suelo o techo. No cuentan en las barras.</p>"+
-    orden.map(function(m){var x=est(m);return "<div class='ind'><div class='nom'>"+esc(m.nombre)+" <span class='num'>("+esc(m.lado)+")</span> "+(x===1?"<span class='chip "+(m.lado==="suelo"?"c":"v")+"'>ENCENDIDO</span>":(x===0?"<span class='chip'>apagado</span>":"<span class='chip warn'>sin dato este día</span>"))+"</div><div class='mide'>"+esc(m.mide)+"</div></div>";}).join("");
+    orden.map(function(m){var x=est(m);return "<div class='ind'><div class='nom'>"+esc(m.nombre)+" <span class='num'>("+esc(m.lado)+")</span> "+(x===1?"<span class='chip "+(m.lado==="suelo"?"c":"v")+"'>ENCENDIDO</span>":(x===0?"<span class='chip'>apagado</span>":"<span class='chip warn'>sin dato este día</span>"))+"</div><div class='mide'>"+mideTxt(m)+"</div></div>";}).join("");
 }
 
 // ---------- familias ----------
@@ -344,25 +345,25 @@ function abre(k){return S.abiertos[k]?" open":"";}
 function famV2(f,i){
   var ms=V2.ind.filter(function(m){return m.familia===f;}), c=V2.contf[f], t=v10(V2.F[f],i);
   var h="<details class='fam' data-k='f:"+esc(f)+"'"+abre("f:"+f)+"><summary><span class='fn'>"+esc(f)+"</span><span class='num'>"+ms.length+" indicadores"+(V2.pesos[f]!==1?" · peso "+f1(V2.pesos[f],1):"")+"</span><span class='sp'></span>"+
-        "<span class='chip'>Tª "+(t==null?"—":Math.round(t))+"</span><span class='chip v'>venta "+c.Xv[i]+"/"+c.N[i]+"</span><span class='chip c'>compra "+c.Xc[i]+"/"+c.N[i]+"</span></summary><div class='fam-body'>";
+        "<span class='chip'>Tª "+(t==null?"—":Math.round(t))+"</span><span class='chip v'>altos "+c.Xv[i]+"/"+c.N[i]+"</span><span class='chip c'>bajos "+c.Xc[i]+"/"+c.N[i]+"</span></summary><div class='fam-body'>";
   return h+ms.map(function(m){return indV2(m,i);}).join("")+"</div></details>";
 }
 function famDos(f,i){
   var ms=DOS.ind.filter(function(m){return m.familia===f;}), c=cuenta(ms,i);
-  return "<details class='fam' data-k='f:"+esc(f)+"'"+abre("f:"+f)+"><summary><span class='fn'>"+esc(f)+"</span><span class='num'>"+ms.length+" indicadores</span><span class='sp'></span><span class='chip v'>venta "+c.Xv+"/"+c.N+"</span><span class='chip c'>compra "+c.Xc+"/"+c.N+"</span></summary><div class='fam-body'>"+ms.map(function(m){return indV2(m,i);}).join("")+"</div></details>";
+  return "<details class='fam' data-k='f:"+esc(f)+"'"+abre("f:"+f)+"><summary><span class='fn'>"+esc(f)+"</span><span class='num'>"+ms.length+" indicadores</span><span class='sp'></span><span class='chip v'>altos "+c.Xv+"/"+c.N+"</span><span class='chip c'>bajos "+c.Xc+"/"+c.N+"</span></summary><div class='fam-body'>"+ms.map(function(m){return indV2(m,i);}).join("")+"</div></details>";
 }
 function famV1(f,i){
   var ms=D.ind.filter(function(m){return m.familia===f;});
   var ideas={},orden=[]; ms.forEach(function(m){if(!ideas[m.idea]){ideas[m.idea]=[];orden.push(m.idea);}ideas[m.idea].push(m);});
   var cf=D.contf[f], vf=v10(D.Vf[f],i), cc=v10(D.Cf[f],i);
   var h="<details class='fam' data-k='f:"+esc(f)+"'"+abre("f:"+f)+"><summary><span class='fn'>"+esc(f)+"</span><span class='num'>"+ms.length+" indicadores</span><span class='sp'></span>"+
-        "<span class='chip v'>venta "+cf.Xv[i]+"/"+cf.Nv[i]+(vf!=null?" · "+Math.round(vf):"")+"</span><span class='chip c'>compra "+cf.Xc[i]+"/"+cf.Nc[i]+(cc!=null?" · "+Math.round(cc):"")+"</span></summary><div class='fam-body'>";
+        "<span class='chip v'>altos "+cf.Xv[i]+"/"+cf.Nv[i]+(vf!=null?" · "+Math.round(vf):"")+"</span><span class='chip c'>bajos "+cf.Xc[i]+"/"+cf.Nc[i]+(cc!=null?" · "+Math.round(cc):"")+"</span></summary><div class='fam-body'>";
   orden.forEach(function(k){
     var g=ideas[k];
     if(g.length===1){h+=indV1(g[0],i);return;}
     var maxc=null,maxv=null; g.forEach(function(m){var c=D.c[m.id]?v10(D.c[m.id],i):null,v=D.v[m.id]?v10(D.v[m.id],i):null; if(c!=null&&(maxc==null||c>maxc))maxc=c; if(v!=null&&(maxv==null||v>maxv))maxv=v;});
     h+="<details class='idea' data-k='i:"+esc(k)+"'"+abre("i:"+k)+"><summary><span class='fn'>"+esc(D.ideas[k]||k)+"</span><span class='num'>"+g.length+" variantes</span><span class='sp'></span>"+
-       "<span class='chip v'>venta máx. "+(maxv==null?"—":Math.round(maxv))+"</span><span class='chip c'>compra máx. "+(maxc==null?"—":Math.round(maxc))+"</span></summary>"+g.map(function(m){return indV1(m,i);}).join("")+"</details>";
+       "<span class='chip v'>altos máx. "+(maxv==null?"—":Math.round(maxv))+"</span><span class='chip c'>bajos máx. "+(maxc==null?"—":Math.round(maxc))+"</span></summary>"+g.map(function(m){return indV1(m,i);}).join("")+"</details>";
   });
   return h+"</div></details>";
 }
@@ -372,7 +373,7 @@ function bloqueOtros(i){
   var a=v10(V2.A,i), fa=V2.fac[i]<0?null:V2.fac[i]/100;
   var tr=V2.trends.map(function(id){return INDX[id];}).filter(Boolean);
   h+="<details class='fam' data-k='trends'"+abre("trends")+"><summary><span class='fn'>Atención en Google (amplificador)</span><span class='num'>no es una familia</span><span class='sp'></span><span class='chip'>A "+(a==null?"—":Math.round(a))+"</span><span class='chip'>×"+(fa==null?"—":f1(fa,2))+"</span></summary><div class='fam-body'>"+
-     "<p class='mide'>Cuánto se busca Bitcoin y las criptos en Google frente a su propia historia (media de 5 términos, 0-100). No dice si comprar o vender: alta atención aleja la barra del centro, baja atención la acerca. Factor = 1 + 0,5 × (A − 50) / 50.</p>"+tr.map(function(m){return indV1(m,i);}).join("")+"</div></details>";
+     "<p class='mide'>Cuánto se busca Bitcoin y las criptos en Google frente a su propia historia (media de 5 términos, 0-100). No marca zona de bajos ni de altos: alta atención aleja la barra del centro, baja atención la acerca. Factor = 1 + 0,5 × (A − 50) / 50.</p>"+tr.map(function(m){return indV1(m,i);}).join("")+"</div></details>";
   return h;
 }
 // v3: mapa de temperaturas + lista que se toca
@@ -387,14 +388,14 @@ function famsV3(i){
   return fs.map(function(f){
     return "<section style='margin:0 0 16px'><h2 class='seccion'>"+esc(nom(f))+"</h2><div class='lista'>"+DOS.ind.filter(function(m){return m.familia===f;}).map(function(m){
       var t=tDe(m.id,i), z=zcls(m,t), on=S.sel===m.id, off=t!=null&&z==="m"&&m.unilado&&Math.abs(t-50)<0.01, r=rawTxt(m.id,i);
-      return "<button class='fila"+(on?" on":"")+"' data-id='"+esc(m.id)+"' aria-pressed='"+on+"'><span class='caja z"+z+"'>"+(t==null?"—":(off?"off":Math.round(t)))+"</span><span class='txt'><span class='nom'>"+esc(m.nombre)+"</span><span class='mide'>"+esc(m.mide)+"</span>"+
+      return "<button class='fila"+(on?" on":"")+"' data-id='"+esc(m.id)+"' aria-pressed='"+on+"'><span class='caja z"+z+"'>"+(t==null?"—":(off?"off":Math.round(t)))+"</span><span class='txt'><span class='nom'>"+esc(m.nombre)+"</span><span class='mide'>"+mideTxt(m)+"</span>"+
         (on?"<span class='lect'>"+esc(m.id)+(t==null?" · sin dato este día":(off?" · apagado":""))+(r?" · "+r:"")+"</span>":"")+"</span></button>";}).join("")+"</div></section>";
   }).join("");
 }
 function familias(){
   var i=S.i, v3=esV3();
   $("tabsBarra").hidden=!v3; $("mapaInd").hidden=!v3; $("dInfo").hidden=!v3;
-  $("famSub").textContent=v3?"Los que suman en las barras. Temperatura de 0 (compra) a 100 (venta). Toca uno para ver su lectura.":"Familias e indicadores de esta versión.";
+  $("famSub").textContent=v3?"Los que suman en las barras. Temperatura de 0 (zona de bajos) a 100 (zona de altos). Toca uno para ver su lectura.":"Familias e indicadores de esta versión.";
   if(v3){
     var n=function(re){return deBarra(re).length;};
     $("tabL").textContent="Lenta · "+n(/^Lenta/); $("tabR").textContent="Rápida · "+n(/^Rápida/);
@@ -426,13 +427,13 @@ function episodios(){
   var eps=(esD()?DOS.episodios:(es2()?V2.episodios.Bamp:(S.sec?D.episodios.B2:D.episodios.B))).slice().reverse();
   $("epTit").textContent="Episodios en zona · "+(esD()?"barra rápida":(es2()?"barra v2":(S.sec?"v1 por indicadores":"v1 por familias")));
   function pc(x,d){return x==null?"":" · <span class='"+(x<0?"neg":"pos")+"'>"+(x>0?"+":"")+f1(x,1)+" % a "+d+" d</span>";}
-  function fila(e){var cmp=e.lado!=="venta";return "<button class='ep' data-d='"+esc(e.ini)+"'><span class='ep-m "+(cmp?"fc":"fv")+"'></span><span class='ep-t'><b>"+(cmp?"Compra":"Venta")+" · "+esc(corta(e.ini))+" → "+(e.fin===D.ultimo_dia?"en curso":esc(corta(e.fin)))+"</b><span class='num' style='font-size:12px'>"+e.dias+" días · "+(cmp?"mín. ":"máx. ")+f1(e.ext)+(e.conf?" · confirmado":"")+(PUB?"":pc(e.r30,30)+pc(e.r90,90))+"</span></span><span class='ep-p'>"+(PUB||e.precio==null?"":e.precio.toLocaleString("es-ES")+" $")+"</span></button>";}
+  function fila(e){var cmp=e.lado!=="venta";return "<button class='ep' data-d='"+esc(e.ini)+"'><span class='ep-m "+(cmp?"fc":"fv")+"'></span><span class='ep-t'><b>"+(cmp?"Zona de bajos":"Zona de altos")+" · "+esc(corta(e.ini))+" → "+(e.fin===D.ultimo_dia?"en curso":esc(corta(e.fin)))+"</b><span class='num' style='font-size:12px'>"+e.dias+" días · "+(cmp?"mín. ":"máx. ")+f1(e.ext)+(e.conf?" · confirmado":"")+(PUB?"":pc(e.r30,30)+pc(e.r90,90))+"</span></span><span class='ep-p'>"+(PUB||e.precio==null?"":e.precio.toLocaleString("es-ES")+" $")+"</span></button>";}
   var h=eps.slice(0,6).map(fila).join("");
   if(eps.length>6) h+="<details class='ep-mas' data-k='m:eps'"+abre("m:eps")+"><summary>Ver los "+(eps.length-6)+" anteriores</summary>"+eps.slice(6).map(fila).join("")+"</details>";
   if(!eps.length) h="<p class='num' style='padding:12px 14px;margin:0'>Ningún episodio desde "+esc(D.inicio.slice(0,4))+".</p>";
   var nc=eps.filter(function(e){return e.lado==="compra";}).length;
   $("episodios").innerHTML=h;
-  $("epNota").style.display= nc?"none":"block"; $("epNota").textContent= nc? "" : "Con esta barra no hay ningún episodio de zona de compra desde "+D.inicio.slice(0,4)+": no ha bajado de 25.";
+  $("epNota").style.display= nc?"none":"block"; $("epNota").textContent= nc? "" : "Con esta barra no hay ningún episodio de zona de bajos desde "+D.inicio.slice(0,4)+": no ha bajado de 25.";
 }
 $("episodios").addEventListener("click",function(e){var b=e.target.closest(".ep");if(b){irA(idxDe(b.getAttribute("data-d")));irPan("hoy");}});
 
@@ -446,12 +447,12 @@ function fuentes(){
 }
 function como(){
   var h="<ul>"+
-   "<li>Cada indicador se compara con <b>su propia historia de los últimos 4 años</b> (sin mirar al futuro). Su temperatura va de 0 (compra) a 100 (venta); 50 es neutro.</li>";
-  if(V3){h+="<li><b>Dos barras v3:</b> la <b>lenta</b> busca techos y suelos de ciclo (valoración on-chain, caída desde el máximo, media de 200 semanas, Mayer, RSI semanal, S&P 500, dólar invertido y atención en Google como un indicador más); la compra se atenúa si la caída es menor del 45 % y la venta si el Mayer no está alto; la barra se mueve con la fuerza de la señal. La <b>rápida</b> busca retrocesos (RSI, EMA50, Fear & Greed, funding, ratio largo/corto…), con un empujón de ±5 de los francotiradores; en mercado bajista la señal de compra se atenúa (necesita ≤ 10 para llegar a zona) y se marca «rebote». Liquidez y dólar (menos L04) se ven pero no suman. Las anteriores siguen en Más › Versiones antiguas.</li>";}
+   "<li>Cada indicador se compara con <b>su propia historia de los últimos 4 años</b> (sin mirar al futuro). Su temperatura va de 0 (zona de bajos) a 100 (zona de altos); 50 es neutro.</li>";
+  if(V3){h+="<li><b>Dos barras v3:</b> la <b>lenta</b> busca techos y suelos de ciclo (valoración on-chain, caída desde el máximo, media de 200 semanas, Mayer, RSI semanal, S&P 500, dólar invertido y atención en Google como un indicador más); la zona de bajos se atenúa si la caída es menor del 45 % y la de altos si el Mayer no está alto; la barra se mueve con la fuerza de la señal. La <b>rápida</b> busca retrocesos (RSI, EMA50, Fear & Greed, funding, ratio largo/corto…), con un empujón de ±5 de los francotiradores; en mercado bajista la señal de zona de bajos se atenúa (necesita ≤ 10 para llegar a zona) y se marca «rebote». Liquidez y dólar (menos L04) se ven pero no suman. Las anteriores siguen en Más › Versiones antiguas.</li>";}
   if(DOSA){h+="<li><b>Rápida:</b> la v2 con más indicadores (cambios a 7 y 30 días de RSI, Fear & Greed y funding), pesos 3, 2 o 1 según cómo fueron en 2018–2021 y la mediana en lugar de la media, reescalada con su propia historia. Sin suavizar.</li><li><b>Lenta:</b> la v2 reescalada, con media de 3 días.</li><li><b>Confirmado:</b> las dos en la misma zona ese día. <b>Tendencia:</b> cuánto ha cambiado la rápida en 7 y 30 días.</li>";}
   if(V2){h+="<li><b>v2:</b> cada familia pesa lo mismo (Liquidez/dólar, la mitad) y vale la media de sus indicadores. Los avisos y los indicadores de un solo lado solo cuentan los días que están encendidos. La barra es la media de las familias. La atención en Google la amplifica o la apaga (factor = 1 + 0,5 × (A − 50) / 50); el círculo marca la barra sin amplificar.</li>";}
   h+="<li><b>v1:</b> barra por familias (B = 50 + (V − C) / 2) o por indicadores, con todos los indicadores de la primera versión. Se conserva para el registro en papel.</li>"+
-   "<li>Zonas: ≤ 25 compra, ≥ 75 venta. Los datos de días pasados usan las fechas de publicación de entonces, pero las cifras de FRED y DefiLlama son las actuales y Google Trends se reescala al bajarse.</li></ul>";
+   "<li>Zonas: ≤ 25 zona de bajos, ≥ 75 zona de altos. Los datos de días pasados usan las fechas de publicación de entonces, pero las cifras de FRED y DefiLlama son las actuales y Google Trends se reescala al bajarse.</li></ul>";
   $("comoTxt").innerHTML=h;
 }
 function ajustes(){
@@ -478,7 +479,7 @@ function trayecto(){
   var pts=[]; for(var j=11;j>=0;j--){var k=S.i-7*j; if(k<0)continue; var r=v10(DOS.rapida,k), l=v10(DOS.lenta,k); if(r!=null&&l!=null)pts.push([r,l,k]);}
   if(!pts.length){card.hidden=true;return;}
   card.hidden=false;
-  var celdas=[["soft",""],["venta-bg",""],["venta-s","VENTA CONFIRMADA"],["compra-bg",""],["bg",""],["venta-bg",""],["compra-s","COMPRA CONFIRMADA"],["compra-bg",""],["soft",""]];
+  var celdas=[["soft",""],["venta-bg",""],["venta-s","ZONA DE ALTOS"],["compra-bg",""],["bg",""],["venta-bg",""],["compra-s","ZONA DE BAJOS"],["compra-bg",""],["soft",""]];
   var h=celdas.map(function(c,n){return "<div style='background:var(--"+c[0]+");"+(n===2?"color:var(--venta);text-align:right":(n===6?"color:var(--compra)":""))+"' aria-hidden='true'>"+c[1]+"</div>";}).join("");
   h+="<svg viewBox='0 0 100 100' preserveAspectRatio='none' aria-hidden='true'><path d='"+pts.map(function(p,n){return (n?"L":"M")+p[0].toFixed(2)+" "+(100-p[1]).toFixed(2);}).join("")+"'/></svg>";
   pts.forEach(function(p,n){var ult=n===pts.length-1,s=ult?16:6+n*0.4;h+="<span class='p"+(ult?" hoy":"")+"' aria-hidden='true' style='left:"+p[0]+"%;top:"+(100-p[1])+"%;"+(ult?"":"width:"+s+"px;height:"+s+"px;opacity:"+(0.2+n*0.06).toFixed(2))+"'></span>";});
@@ -534,8 +535,8 @@ function grafico(){
 }
 function notaGraf(){
   var zon=esD()?"los puntos marcan los días confirmados":"los puntos marcan los días en zona";
-  return PUB?"La barra de 0 a 100 con las bandas ≤ 25 (compra) y ≥ 75 (venta). La línea azul vertical es el día consultado."
-    :"Arriba, precio de BTC (Bitstamp, log); "+zon+". Abajo, la barra de 0 a 100 con las bandas ≤ 25 (compra) y ≥ 75 (venta). La línea azul vertical es el día consultado.";
+  return PUB?"La barra de 0 a 100 con las bandas ≤ 25 (zona de bajos) y ≥ 75 (zona de altos). La línea azul vertical es el día consultado."
+    :"Arriba, precio de BTC (Bitstamp, log); "+zon+". Abajo, la barra de 0 a 100 con las bandas ≤ 25 (zona de bajos) y ≥ 75 (zona de altos). La línea azul vertical es el día consultado.";
 }
 function gx(ev){var cv=$("grafico"),r=cv.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width*G.W;var k=Math.round(G.x0+(x-G.L)/(G.W-G.L-G.R)*(G.x1-G.x0));return Math.max(0,Math.min(ULT,k));}
 (function(){var drag=false,cv=$("grafico");

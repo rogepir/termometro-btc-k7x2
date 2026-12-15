@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Termómetro BTC</title>
-<meta name="description" content="Termómetro 0-100 de Bitcoin. Ayuda para escalonar compras y ventas. No es una señal.">
+<meta name="description" content="Termómetro 0-100 de Bitcoin. Orienta sobre zonas de bajos y zonas de altos. No es una señal.">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f5f7">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d1014">
 <link rel="stylesheet" href="app.css">
@@ -45,7 +45,7 @@
 
     <!-- INDICADORES -->
     <section class="pant" id="sInd" aria-labelledby="famTit" hidden>
-      <div class="cab"><h1 id="famTit">Indicadores</h1><p id="famSub">Los que suman en las barras. Temperatura de 0 (compra) a 100 (venta). Toca uno para ver su lectura.</p></div>
+      <div class="cab"><h1 id="famTit">Indicadores</h1><p id="famSub">Los que suman en las barras. Temperatura de 0 (zona de bajos) a 100 (zona de altos). Toca uno para ver su lectura.</p></div>
       <div class="seg" id="tabsBarra" role="tablist" aria-label="Barra">
         <button role="tab" id="tabL" aria-selected="true" aria-controls="familias" tabindex="0"></button>
         <button role="tab" id="tabR" aria-selected="false" aria-controls="familias" tabindex="-1"></button>
@@ -65,7 +65,7 @@
       </div>
       <div class="card" id="trayCard" hidden>
         <h2 class="h-tray">Las dos barras a la vez</h2>
-        <p class="num p-tray">Recorrido de las últimas 12 semanas. Abajo a la izquierda, las dos en compra; arriba a la derecha, las dos en venta.</p>
+        <p class="num p-tray">Recorrido de las últimas 12 semanas. Abajo a la izquierda, las dos en zona de bajos; arriba a la derecha, las dos en zona de altos.</p>
         <div class="tray-w"><div class="tray-y" aria-hidden="true"><span>Lenta →</span></div><div class="tray-c"><div class="tray" id="tray" role="img"></div><div class="tray-x" aria-hidden="true">Rápida →</div></div></div>
       </div>
       <section aria-labelledby="epTit">
@@ -90,7 +90,7 @@
           <label class="switch" id="swSecL"><input type="checkbox" id="swSec"> v1: barra por indicadores (todos con el mismo peso)</label>
         </div></details>
       </div>
-      <p class="pie pie-f">Ayuda para escalonar compras y ventas. No es una señal ni asesoramiento financiero.<br><span id="pie"></span></p>
+      <p class="pie pie-f">Orienta sobre zonas de bajos y zonas de altos. No es una señal ni asesoramiento financiero.<br><span id="pie"></span></p>
     </section>
   </main>
 </div>
