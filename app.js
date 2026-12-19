@@ -174,7 +174,10 @@ function principalDos(i){
   var v3=esV3(), en=i===ULT&&!!EC&&v3, ECT={}; if(en) EC.ind.forEach(function(x){ECT[x.id]=x.T;});
   var tt=function(id){return en&&(id in ECT)?ECT[id]:tDe(id,i);};
   var c=en?EC.conf:DOS.conf[i], ra=en?EC.rapida:v10(DOS.rapida,i), la=en?EC.lenta:v10(DOS.lenta,i), bj=en?EC.bajista:(DOS.bajista?DOS.bajista[i]:null);
-  var t7=en?Math.round((EC.rapida-v10(DOS.rapida,ULT-6))*10):DOS.t7[i], t30=en?Math.round((EC.rapida-v10(DOS.rapida,ULT-29))*10):DOS.t30[i];
+  // En curso: la tendencia resta la rápida de hace 7 y 30 días, que llega con el histórico. Sin él se ve «—» y se repinta al cargarlo.
+  var r7=en?v10(DOS.rapida,ULT-6):null, r30=en?v10(DOS.rapida,ULT-29):null;
+  if(en&&!HIST&&(r7==null||r30==null)) conHist(principal);
+  var t7=en?(r7==null?null:Math.round((EC.rapida-r7)*10)):DOS.t7[i], t30=en?(r30==null?null:Math.round((EC.rapida-r30)*10)):DOS.t30[i];
   var E={1:["Zona de altos","confirmada","Las dos barras están en zona de altos.","venta"],"-1":["Zona de bajos","confirmada","Las dos barras están en zona de bajos.","compra"],2:["Zona de altos","sin confirmar","Solo una barra está en zona de altos.","venta"],"-2":["Zona de bajos","sin confirmar","Solo una barra está en zona de bajos.","compra"]};
   var e=E[c]||["Neutral","sin señal","Ninguna barra está en zona de bajos ni de altos.","medio"];
   var h=veredicto(i,e[0],e[1],e[2]+(en?" Cierre de ayer: lenta "+f1(v10(DOS.lenta,i),1)+" · rápida "+f1(v10(DOS.rapida,i),1)+".":""),e[3]);
