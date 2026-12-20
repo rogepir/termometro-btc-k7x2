@@ -136,6 +136,18 @@ body:has(#sHoy[hidden]) #avisos{display:none}
 .e25{top:calc(var(--vh)*.75);transform:translateY(-50%);color:var(--compra);font-weight:600}
 .lectura{position:absolute;left:0;bottom:0;display:flex;flex-direction:column;gap:4px}
 .big{margin-left:-.04em;font-variant-numeric:proportional-nums lining-nums;font-size:38px;line-height:1;font-weight:800;letter-spacing:-.03em;color:var(--ink)}
+/* golden de bajos: aviso raro, con franja del color de aviso */
+.golden{position:relative;overflow:hidden;padding-left:20px}
+.golden::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--aviso)}
+.golden h2{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin:0 0 6px}
+.golden p{margin:6px 0 0;font-size:var(--t-md);line-height:1.45}
+.golden .sec{color:var(--mut);font-size:var(--t-sm)}
+.raz{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line);font-size:var(--t-md);line-height:1.35}
+.raz b{flex:none;min-width:42px;font-size:var(--t-sm);line-height:inherit}
+.raz .si{color:var(--compra)}.raz .no{color:var(--mut)}
+#golden .mide{margin:10px 0 0}
+#golden .mide:first-child{margin:2px 0 10px}
+.mas>details[hidden]+details{border-top:0}
 /* rebote / recogida: informativo (franja de acento), no es un problema de datos */
 .nota-w{position:relative;overflow:hidden;display:flex;gap:12px;align-items:flex-start;background:var(--soft);color:var(--ink);border-radius:var(--r-md);padding:13px 14px 13px 18px;font-size:var(--t-sm);line-height:1.4}
 .nota-w::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--acento)}

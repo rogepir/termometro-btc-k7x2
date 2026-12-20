@@ -182,6 +182,7 @@ function principalDos(i){
   var e=E[c]||["Neutral","sin señal","Ninguna barra está en zona de bajos ni de altos.","medio"];
   var h=veredicto(i,e[0],e[1],e[2]+(en?" Cierre de ayer: lenta "+f1(v10(DOS.lenta,i),1)+" · rápida "+f1(v10(DOS.rapida,i),1)+".":""),e[3]);
   h+="<div class='card termos'>"+termo("Lenta",v3?"Techos y suelos de ciclo":"Media de 3 días",la,en?EC.lenta100:(DOS.lenta100?DOS.lenta100[i]:null))+termo("Rápida",v3?"Retrocesos en la tendencia":"Sin suavizar",ra,en?EC.rapida100:(DOS.rapida100?DOS.rapida100[i]:null))+"</div>";
+  if(v3) h+=goldenHoy(i);
   var ICO="<svg width='20' height='20' viewBox='0 0 20 20' aria-hidden='true'><path d='M4 10a6 6 0 1 0 2-4.5M4 3v3.5h3.5'/></svg>";
   if(v3&&ra!=null&&ra<=25&&bj===1) h+="<div class='nota-w' role='note'>"+ICO+"<div><b>Rebote.</b> La rápida marca zona de bajos contra la tendencia bajista (necesita ≤ 10).</div></div>";
   if(v3&&ra!=null&&ra>=75&&bj===0) h+="<div class='nota-w' role='note'>"+ICO+"<div><b>Recogida.</b> La rápida marca zona de altos contra la tendencia alcista (necesita ≥ 90).</div></div>";
@@ -341,6 +342,40 @@ function franco(){
   var orden=on.concat(Q.lista.filter(function(m){return est(m)!==1;}));
   el.innerHTML="<p class='mide' style='margin:0 0 4px'>Señales que se encienden pocas veces, cerca de un posible suelo o techo. No cuentan en las barras.</p>"+
     orden.map(function(m){var x=est(m);return "<div class='ind'><div class='nom'>"+esc(m.nombre)+" <span class='num'>("+esc(m.lado)+")</span> "+(x===1?"<span class='chip "+(m.lado==="suelo"?"c":"v")+"'>ENCENDIDO</span>":(x===0?"<span class='chip'>apagado</span>":"<span class='chip warn'>sin dato este día</span>"))+"</div><div class='mide'>"+mideTxt(m)+"</div></div>";}).join("");
+}
+
+// ---------- golden de bajos ----------
+function goldenDia(i){ // estado de la golden el día i, o null si no hay datos (la versión pública no los lleva)
+  var G=D.golden, e=G&&G.estado?G.estado[i]:null; if(e==null) return null;
+  var s=iso(i), av=G.episodios.filter(function(x){return x.inicio<=s;}), act=e>0?av[av.length-1]:null, ks=Object.keys(G.textos);
+  return {G:G, e:e, act:act, previos:av.filter(function(x){return x!==act;}), ks:ks, si:ks.filter(function(k){return G.razones[k][i]===1;}).length, dia:G.dia[i], max:G.desde_max[i], antes:G.antes[i]};
+}
+function goldenChip(g){return g.e===2?"<span class='chip warn'>reforzada</span>":(g.e===1?"<span class='chip warn'>encendida</span>":(g.e===-1?"<span class='chip'>sin dato este día</span>":"<span class='chip'>apagada</span>"));}
+function goldenBajada(g,i){ // cuánto más bajó el precio tras los avisos cuyo plazo ya había terminado el día i
+  var c=g.G.episodios.filter(function(x){return x.caida!=null&&Date.parse(x.inicio)+g.G.dias_resultado*864e5<=Date.parse(iso(i));}).map(function(x){return x.caida;});
+  if(!c.length) return "";
+  if(c.length===1) return " Tras el único aviso anterior ya terminado, el precio aún llegó a bajar un "+c[0]+" % más.";
+  return " Tras los "+c.length+" avisos anteriores ya terminados, el precio aún llegó a bajar entre un "+Math.min.apply(null,c)+" % y un "+Math.max.apply(null,c)+" % más.";
+}
+function goldenHoy(i){ // tarjeta de la pantalla Hoy: solo si está encendida o si falta un dato que podría encenderla
+  var g=goldenDia(i); if(!g||g.e===0) return "";
+  var h="<section class='card golden' aria-labelledby='golTit'><h2 id='golTit'>Golden de bajos "+goldenChip(g)+"</h2>";
+  if(g.e===-1) h+="<p>Falta algún dato (casi siempre, el de la red de Bitcoin) y sin él no se puede saber. El último día con datos estaba "+(g.antes>0?"encendida":"apagada")+".</p>";
+  else{
+    h+="<p><b>"+g.si+" de "+g.ks.length+" razones a la vez.</b> "+(g.dia===1?"Primer día encendida":"Lleva "+g.dia+" días encendida desde el "+larga(g.act.inicio))+" (con el cierre del "+larga(iso(i)).replace(/ de \d+$/,"")+").</p>";
+    h+="<p>Señala una zona, no el día exacto."+goldenBajada(g,i)+"</p>";
+    if(g.e===2) h+="<p class='sec'>Reforzada: han pasado "+g.max+" días desde el máximo (pide "+g.G.reforzada_desde+"). Se apoya en solo 3 ciclos.</p>";
+  }
+  return h+"<button class='link' data-pan='mas' data-abre='m:golden'>Ver las razones ›</button></section>";
+}
+function golden(){ // bloque de la pantalla Más
+  var i=S.i, g=goldenDia(i), el=$("golden"); $("dGolden").hidden=!g; if(!g){el.innerHTML="";$("goldenRes").innerHTML="";return;}
+  var mes=function(x){return new Date(x.inicio+"T00:00:00Z").toLocaleDateString("es-ES",{month:"long",year:"numeric",timeZone:"UTC"});};
+  $("goldenRes").innerHTML=goldenChip(g);
+  el.innerHTML="<p class='mide'>Sale muy pocas veces: cuando coinciden al menos "+g.G.minimo+" de estas "+g.ks.length+" razones. No suma en las barras. El "+larga(iso(i))+": <b>"+g.si+" de "+g.ks.length+"</b>.</p>"+
+    g.ks.map(function(k){var x=g.G.razones[k][i]; return "<div class='raz'><b class='"+(x===1?"si'>✓ Sí":(x===0?"no'>No":"no'>Sin dato"))+"</b><span>"+esc(g.G.textos[k])+"</span></div>";}).join("")+
+    (g.previos.length?"<p class='mide'><b>Avisos anteriores</b> (calculados hacia atrás): "+g.previos.map(mes).join(", ")+".</p>":"")+
+    "<p class='mide'>Si no sale, no quiere decir que no haya suelo: en junio de 2021 no salió. Son muy pocos casos para darla por demostrada.</p>";
 }
 
 // ---------- familias ----------
@@ -556,12 +591,13 @@ function irPan(p){
   window.scrollTo(0,0);
   if(p==="his") conHist(grafico);
 }
-document.addEventListener("click",function(e){var b=e.target.closest("[data-pan]");if(b){irPan(b.getAttribute("data-pan"));return;} if(e.target.id==="volver")irA(ULT);});
+function abreBloque(k){var d=k&&document.querySelector(".mas>details[data-k='"+k+"']"); if(d){d.open=true;d.querySelector("summary").focus();}}
+document.addEventListener("click",function(e){var b=e.target.closest("[data-pan]");if(b){irPan(b.getAttribute("data-pan"));abreBloque(b.getAttribute("data-abre"));return;} if(e.target.id==="volver")irA(ULT);});
 document.addEventListener("toggle",function(e){var d=e.target,k=d&&d.getAttribute&&d.getAttribute("data-k");if(k){S.abiertos[k]=d.open?1:0;guarda();if(k==="m:freldi"&&d.open){graficoF();vistaFtabla();}}},true);
 Array.prototype.forEach.call(document.querySelectorAll(".mas>details[data-k]"),function(d){d.open=!!S.abiertos[d.getAttribute("data-k")];});
 
 // ---------- navegación por días ----------
-function irA(i,suave){if(!HIST){conHist(function(){irA(i,suave);grafico();});return;} S.i=Math.max(0,Math.min(ULT,i)); if(suave){principal();derivados();franco();familias();cabFecha();grafico();vistaF();}else todo();}
+function irA(i,suave){if(!HIST){conHist(function(){irA(i,suave);grafico();});return;} S.i=Math.max(0,Math.min(ULT,i)); if(suave){principal();derivados();golden();franco();familias();cabFecha();grafico();vistaF();}else todo();}
 function cabFecha(){
   var s=iso(S.i); $("fecha").value=s; $("fecha").min=D.inicio; $("fecha").max=D.ultimo_dia;
   $("fechaTxt").textContent=larga(s); $("fechaCorta").textContent=corta(s);
@@ -573,7 +609,7 @@ function todo(){
   selDos();
   if(PUB) $("epPrecio").textContent="";
   if(PUB) document.title="Termómetro BTC (pública)";
-  ajustes();como();cabFecha();principal();derivados();franco();familias();episodios();fuentes();avisos();rangos();vistaF();grafico();$("pie").textContent="Datos generados "+D.generado+".";}
+  ajustes();como();cabFecha();principal();derivados();golden();franco();familias();episodios();fuentes();avisos();rangos();vistaF();grafico();$("pie").textContent="Datos generados "+D.generado+".";}
 // ---------- arranque, eventos globales y service worker ----------
 $("prev").onclick=function(){irA(S.i-1);};$("next").onclick=function(){irA(S.i+1);};$("hoy").onclick=function(){irA(ULT);};
 $("fecha").onchange=function(){if(this.value){irA(idxDe(this.value));}};
