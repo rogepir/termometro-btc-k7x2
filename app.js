@@ -508,7 +508,7 @@ function rangos(){
   $("rangos").innerHTML=RANGOS.map(function(r,k){return "<button data-k='"+k+"' aria-pressed='"+(S.rango===k)+"'>"+r[0]+"</button>";}).join("");
   Array.prototype.forEach.call($("rangos").querySelectorAll("button"),function(b){b.onclick=function(){S.rango=+b.getAttribute("data-k");guarda();rangos();grafico();};});
   var L=function(c,t){return "<span><i style='background:var("+c+")'></i>"+t+"</span>";};
-  $("leyG").innerHTML=(esD()?L("--acento","Lenta")+L("--ink","Rápida"):L(es2()?"--ink":"--mut","Barra"))+(PUB?"":L("--mut","Precio BTC (log)"));
+  $("leyG").innerHTML=(esD()?L("--acento","Lenta")+L("--ink","Rápida"):L(es2()?"--ink":"--mut","Barra"))+(PUB?"":L("--mut","Precio BTC (log)"))+(esV3()&&D.golden?L("--aviso","Golden de bajos"):"");
 }
 var G={x0:0,x1:1,L:44,R:8,T:6,H:360,hp:0,hb:0,yb:0};
 function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
@@ -543,6 +543,8 @@ function grafico(){
   c.font="11px system-ui,sans-serif"; c.textAlign="right"; c.fillStyle=mut; c.strokeStyle=line; c.lineWidth=1;
   if(!PUB)[1000,3000,10000,30000,100000,300000].forEach(function(p){if(p>=mn*0.9&&p<=mx*1.1){var y=Math.round(YP(p))+.5;c.beginPath();c.moveTo(L,y);c.lineTo(W-R,y);c.stroke();c.fillText(p>=1000?(p/1000)+"k":p,L-4,y+4);}});
   c.fillStyle=css("--compra-s"); c.fillRect(L,YB(25),W-L-R,YB(0)-YB(25)); c.fillStyle=css("--venta-s"); c.fillRect(L,YB(100),W-L-R,YB(75)-YB(100));
+  var ge=esV3()&&D.golden&&D.golden.estado; // golden de bajos: franja dorada los días encendida (más marcada si reforzada)
+  if(ge){var gd=(W-L-R)/Math.max(1,b-a), gy=PUB?G.yb:T, g0=-1; c.fillStyle=css("--aviso"); for(var kg=a;kg<=b+1;kg++){var gv=kg<=b&&ge[kg]>0?ge[kg]:0; if(g0>=0&&gv!==ge[g0]){c.globalAlpha=ge[g0]===2?.45:.25; var gx0=X(g0)-gd/2; c.fillRect(gx0,gy,Math.max(1.5,X(kg-1)+gd/2-gx0),G.yb+hb-gy); g0=-1;} if(gv&&g0<0) g0=kg;} c.globalAlpha=1;} // tramos seguidos en un solo rectángulo, para no tapar el precio
   c.strokeStyle=line; [0,25,50,75,100].forEach(function(v){var y=Math.round(YB(v))+.5;c.beginPath();c.moveTo(L,y);c.lineTo(W-R,y);c.stroke();c.fillStyle=mut;c.fillText(v,L-4,y+4);});
   c.textAlign="center"; var y0=+iso(a).slice(0,4), y1=+iso(b).slice(0,4);
   for(var y=y0+1;y<=y1;y++){var k2=idxDe(y+"-01-01"); if(k2>=a&&k2<=b){var x=Math.round(X(k2))+.5; c.strokeStyle=line;c.beginPath();c.moveTo(x,T);c.lineTo(x,G.yb+hb);c.stroke(); if((y1-y0<6)||y%2===0){c.fillStyle=mut;c.fillText(y,x,H-4);}}}
@@ -573,8 +575,9 @@ function grafico(){
 }
 function notaGraf(){
   var zon=esD()?"los puntos marcan los días confirmados":"los puntos marcan los días en zona";
-  return PUB?"La barra de 0 a 100 con las bandas ≤ 25 (zona de bajos) y ≥ 75 (zona de altos). La línea azul vertical es el día consultado."
-    :"Arriba, precio de BTC (Bitstamp, log); "+zon+". Abajo, la barra de 0 a 100 con las bandas ≤ 25 (zona de bajos) y ≥ 75 (zona de altos). La línea azul vertical es el día consultado.";
+  var gol=esV3()&&D.golden?" Las franjas doradas son los días con la golden de bajos encendida.":"";
+  return (PUB?"La barra de 0 a 100 con las bandas ≤ 25 (zona de bajos) y ≥ 75 (zona de altos). La línea azul vertical es el día consultado."
+    :"Arriba, precio de BTC (Bitstamp, log); "+zon+". Abajo, la barra de 0 a 100 con las bandas ≤ 25 (zona de bajos) y ≥ 75 (zona de altos). La línea azul vertical es el día consultado.")+gol;
 }
 function gx(ev){var cv=$("grafico"),r=cv.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width*G.W;var k=Math.round(G.x0+(x-G.L)/(G.W-G.L-G.R)*(G.x1-G.x0));return Math.max(0,Math.min(ULT,k));}
 (function(){var drag=false,cv=$("grafico");
